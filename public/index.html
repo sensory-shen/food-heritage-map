@@ -180,6 +180,14 @@ button,input{font:inherit}button{cursor:pointer}
 .featured-detail-agent .chatrow{display:flex;gap:10px}
 .featured-detail-agent .chatrow input{flex:1;min-width:0}
 .featured-detail-agent .agent-status{margin-top:8px}
+
+/* v4.2: contextual Agent under each editorial tab and guided prompts in 疑义相析 */
+.featured-detail-agent[hidden]{display:none!important}
+.agent-suggestions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 15px}
+.agent-suggestions .suggestion-label{width:100%;font-size:12px;color:#9b8069;margin-bottom:2px}
+.agent-suggestions button{border:1px solid #dfcbb2;background:#fffaf2;color:#765b45;border-radius:14px;padding:8px 12px;text-align:left;font-size:12px;line-height:1.55;cursor:pointer;transition:background .18s,border-color .18s}
+.agent-suggestions button:hover{background:#f4e7d5;border-color:#c79b70}
+.featured-detail-agent{margin-top:20px}
 </style>
 </head>
 <body>
@@ -219,7 +227,14 @@ button,input{font:inherit}button{cursor:pointer}
   <div class="tab-content featured-detail-content" id="featured-detail-content"></div>
   <div class="agent featured-detail-agent" id="featured-detail-agent" hidden>
     <h3>疑义相析 · 和这道食物聊一聊</h3>
-    <p>可以继续追问制作方法、地域成因、历史发展或传统技艺的现代变化。小助手会结合当前精品项目资料回答。</p>
+    <p>可以继续追问制作方法、地域成因、历史发展或传统技艺的现代变化。也可以从下面的问题开始，逐步展开思考。</p>
+    <div class="agent-suggestions" id="featured-agent-suggestions">
+      <span class="suggestion-label">可以从这些问题开始</span>
+      <button type="button" onclick="askFeaturedSuggestion(this)">这项技艺为什么会在当地形成？自然环境具体影响了哪些食材和做法？</button>
+      <button type="button" onclick="askFeaturedSuggestion(this)">这项技艺在历史上经历过哪些关键变化？哪些变化与人口迁徙或商业交流有关？</button>
+      <button type="button" onclick="askFeaturedSuggestion(this)">传统制作方法中，哪些环节最能体现地方特色？背后的原理是什么？</button>
+      <button type="button" onclick="askFeaturedSuggestion(this)">今天的生产和消费方式，正在怎样改变这项非遗的传承？</button>
+    </div>
     <div class="chatlog" id="featured-chatlog">寻味小助手：你好！你可以从“这项技艺最关键的工序是什么？”开始提问。</div>
     <div class="chatrow"><input id="featured-question" maxlength="2000" placeholder="输入你想了解的问题…" onkeydown="if(event.key==='Enter')askFeaturedAgent()"><button id="featured-agent-send" onclick="askFeaturedAgent()">提问</button></div>
     <div id="featured-agent-status" class="agent-status" aria-live="polite"></div>
@@ -465,9 +480,11 @@ function openFeatured(name){
     content.innerHTML=c.tabs['古法本味']||'<p>专题内容正在整理。</p>';
     content.hidden=false;
     const featuredAgent=document.getElementById('featured-detail-agent');
-    if(featuredAgent)featuredAgent.hidden=true;
+    if(featuredAgent)featuredAgent.hidden=false;
     const featuredLog=document.getElementById('featured-chatlog');
     if(featuredLog)featuredLog.innerHTML='';
+    const suggestions=document.getElementById('featured-agent-suggestions');
+    if(suggestions)suggestions.hidden=true;
     featuredAgentMessages=[];
     const wrap=document.getElementById('featured-detail-wrap');
     wrap.hidden=false;
@@ -486,19 +503,22 @@ function showFeaturedTab(t){
   if(t==='疑义相析'){
     content.hidden=true;
     agent.hidden=false;
+    const suggestions=document.getElementById('featured-agent-suggestions');
+    if(suggestions)suggestions.hidden=false;
     const log=document.getElementById('featured-chatlog');
     if(log&&!log.children.length){
-      const d=DATA.find(x=>x.name===c.name)||DATA.find(x=>x.name.includes(c.name)||c.name.includes(x.name));
       const turn=document.createElement('div');
       turn.className='agent-turn assistant';
-      turn.textContent='寻味小助手：你正在了解「'+c.name+'」。可以继续追问这项技艺的制作、地域与历史。';
+      turn.textContent='寻味小助手：你正在了解「'+c.name+'」。可以点击上方的引导问题，也可以输入自己的问题。';
       log.appendChild(turn);
     }
     return;
   }
-  agent.hidden=true;
   content.hidden=false;
   content.innerHTML=c.tabs[t]||'';
+  agent.hidden=false;
+  const suggestions=document.getElementById('featured-agent-suggestions');
+  if(suggestions)suggestions.hidden=true;
   if(t==='一方水土')setTimeout(()=>initGeoMap(c),120);
 }
 function appendFeaturedAgentTurn(role,message){
@@ -513,6 +533,11 @@ function appendFeaturedAgentTurn(role,message){
   turn.append(label,body);
   log.appendChild(turn);
   log.scrollTop=log.scrollHeight;
+}
+function askFeaturedSuggestion(button){
+  const input=document.getElementById('featured-question');
+  input.value=button.textContent.trim();
+  askFeaturedAgent();
 }
 async function askFeaturedAgent(){
   const input=document.getElementById('featured-question');
