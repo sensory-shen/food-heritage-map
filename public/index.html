@@ -170,6 +170,16 @@ button,input{font:inherit}button{cursor:pointer}
 
 /* Explicit hidden-state handling (author display rules must not override hidden). */
 .detail-card-inline[hidden],.detail-empty[hidden],.featured-detail-wrap[hidden]{display:none!important}
+
+/* v4.1: restore the fourth featured section, 疑义相析, beneath the full-detail tabs */
+.featured-detail-agent{display:block;margin-top:18px;padding:20px;background:#fbf4e8;border:1px solid #e8d9c5;border-radius:18px}
+.featured-detail-agent[hidden]{display:none!important}
+.featured-detail-agent h3{margin:0 0 8px;color:#594333;font-size:19px}
+.featured-detail-agent>p{margin:0 0 14px;color:#927d69;font-size:13px;line-height:1.7}
+.featured-detail-agent .chatlog{max-height:300px;min-height:120px;overflow:auto;background:#fffaf2;border:1px solid #eadcc9;border-radius:12px;padding:14px;margin-bottom:12px}
+.featured-detail-agent .chatrow{display:flex;gap:10px}
+.featured-detail-agent .chatrow input{flex:1;min-width:0}
+.featured-detail-agent .agent-status{margin-top:8px}
 </style>
 </head>
 <body>
@@ -207,6 +217,13 @@ button,input{font:inherit}button{cursor:pointer}
   <div class="featured-detail-heading"><div><span class="eyebrow">六味精选 · 深度阅读</span><h2 id="featured-detail-name"></h2><p id="featured-detail-region"></p></div><button class="featured-detail-close" onclick="closeFeaturedDetail()">收起 ×</button></div>
   <div class="tabs featured-detail-tabs" id="featured-detail-tabs"></div>
   <div class="tab-content featured-detail-content" id="featured-detail-content"></div>
+  <div class="agent featured-detail-agent" id="featured-detail-agent" hidden>
+    <h3>疑义相析 · 和这道食物聊一聊</h3>
+    <p>可以继续追问制作方法、地域成因、历史发展或传统技艺的现代变化。小助手会结合当前精品项目资料回答。</p>
+    <div class="chatlog" id="featured-chatlog">寻味小助手：你好！你可以从“这项技艺最关键的工序是什么？”开始提问。</div>
+    <div class="chatrow"><input id="featured-question" maxlength="2000" placeholder="输入你想了解的问题…" onkeydown="if(event.key==='Enter')askFeaturedAgent()"><button id="featured-agent-send" onclick="askFeaturedAgent()">提问</button></div>
+    <div id="featured-agent-status" class="agent-status" aria-live="polite"></div>
+  </div>
 </div>
 </section>
 
@@ -444,21 +461,96 @@ function openFeatured(name){
     const content=document.getElementById('featured-detail-content');
     title.textContent=c.name;
     region.textContent=c.region+' · '+c.group;
-    tabs.innerHTML=Object.keys(c.tabs).map((t,i)=>`<button class="tab ${i===0?'active':''}" onclick="showFeaturedTab('${t}')">${t}</button>`).join('');
+    tabs.innerHTML=[...Object.keys(c.tabs),'疑义相析'].map((t,i)=>`<button class="tab ${i===0?'active':''}" onclick="showFeaturedTab('${t}')">${t}</button>`).join('');
     content.innerHTML=c.tabs['古法本味']||'<p>专题内容正在整理。</p>';
+    content.hidden=false;
+    const featuredAgent=document.getElementById('featured-detail-agent');
+    if(featuredAgent)featuredAgent.hidden=true;
+    const featuredLog=document.getElementById('featured-chatlog');
+    if(featuredLog)featuredLog.innerHTML='';
+    featuredAgentMessages=[];
     const wrap=document.getElementById('featured-detail-wrap');
     wrap.hidden=false;
     wrap.scrollIntoView({behavior:'smooth',block:'start'});
     setTimeout(()=>{if(map)map.invalidateSize()},250);
   }else console.error('精品项目未能在项目数据中匹配：',name);
 }
+let featuredAgentMessages=[];
+let featuredAgentBusy=false;
 function showFeaturedTab(t){
   const c=curated.find(x=>x.name===document.getElementById('featured-detail-name').textContent);
   if(!c)return;
   document.querySelectorAll('#featured-detail-tabs .tab').forEach(b=>b.classList.toggle('active',b.textContent===t));
   const content=document.getElementById('featured-detail-content');
+  const agent=document.getElementById('featured-detail-agent');
+  if(t==='疑义相析'){
+    content.hidden=true;
+    agent.hidden=false;
+    const log=document.getElementById('featured-chatlog');
+    if(log&&!log.children.length){
+      const d=DATA.find(x=>x.name===c.name)||DATA.find(x=>x.name.includes(c.name)||c.name.includes(x.name));
+      const turn=document.createElement('div');
+      turn.className='agent-turn assistant';
+      turn.textContent='寻味小助手：你正在了解「'+c.name+'」。可以继续追问这项技艺的制作、地域与历史。';
+      log.appendChild(turn);
+    }
+    return;
+  }
+  agent.hidden=true;
+  content.hidden=false;
   content.innerHTML=c.tabs[t]||'';
   if(t==='一方水土')setTimeout(()=>initGeoMap(c),120);
+}
+function appendFeaturedAgentTurn(role,message){
+  const log=document.getElementById('featured-chatlog');
+  const turn=document.createElement('div');
+  turn.className='agent-turn '+(role==='user'?'user':'assistant');
+  const label=document.createElement('span');
+  label.className='agent-role';
+  label.textContent=role==='user'?'你':'寻味小助手';
+  const body=document.createElement('span');
+  body.textContent=message;
+  turn.append(label,body);
+  log.appendChild(turn);
+  log.scrollTop=log.scrollHeight;
+}
+async function askFeaturedAgent(){
+  const input=document.getElementById('featured-question');
+  const button=document.getElementById('featured-agent-send');
+  const status=document.getElementById('featured-agent-status');
+  const projectName=document.getElementById('featured-detail-name').textContent;
+  const question=input.value.trim();
+  if(!question||featuredAgentBusy)return;
+  if(question.length>2000){status.textContent='问题请控制在 2000 字以内。';return;}
+  featuredAgentBusy=true;
+  button.disabled=true;
+  button.textContent='思考中…';
+  input.value='';
+  status.textContent='正在结合当前精品项目资料组织回答…';
+  appendFeaturedAgentTurn('user',question);
+  featuredAgentMessages.push({role:'user',content:question});
+  try{
+    const response=await fetch('/api/chat',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({projectName,messages:featuredAgentMessages.slice(-12)})
+    });
+    const payload=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(payload.error||'请求失败，请稍后重试。');
+    const answer=(payload.answer||'暂时没有得到有效回答。').trim();
+    featuredAgentMessages.push({role:'assistant',content:answer});
+    featuredAgentMessages=featuredAgentMessages.slice(-12);
+    appendFeaturedAgentTurn('assistant',answer);
+    status.textContent='回答完成 · 可以继续追问';
+  }catch(error){
+    appendFeaturedAgentTurn('assistant','抱歉，这次没有成功连接 AI 服务。'+(error.message?'（'+error.message+'）':'')+' 请稍后重试。');
+    status.textContent='连接失败';
+  }finally{
+    featuredAgentBusy=false;
+    button.disabled=false;
+    button.textContent='提问';
+    input.focus();
+  }
 }
 function closeFeaturedDetail(){
   document.getElementById('featured-detail-wrap').hidden=true;
