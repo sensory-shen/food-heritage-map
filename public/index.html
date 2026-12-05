@@ -145,6 +145,31 @@ button,input{font:inherit}button{cursor:pointer}
 .detail-card-inline{display:block;width:100%;min-width:0}
 #side-detail-panel.active{display:flex;flex-direction:column}
 #side-detail-panel .detail-inline{flex:1;min-height:0}
+
+/* v4: concise right-side intro + inline Q&A; full editorial detail below featured cards */
+#side-detail-panel .detail-card-inline{display:block}
+#side-detail-panel .detail-card-inline .tab-content{border:0;padding:4px 2px 12px}
+#side-detail-panel .detail-card-inline .agent{display:block;margin-top:8px}
+#side-detail-panel .detail-card-inline .chatlog{max-height:190px;min-height:110px}
+#side-detail-panel .detail-card-inline .detail-top h2{font-size:19px}
+.featured-detail-wrap{margin-top:30px;padding:26px 30px;background:#fffaf1;border:1px solid #e7d8c3;border-radius:22px;box-shadow:0 8px 24px #755b3910;scroll-margin-top:100px}
+.featured-detail-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin-bottom:18px}
+.featured-detail-heading h2{margin:5px 0;font-size:27px;color:#49372b}
+.featured-detail-heading p{margin:0;color:#8b7868;font-size:13px}
+.featured-detail-heading .eyebrow{color:#a45c40;font-size:12px;letter-spacing:.08em}
+.featured-detail-close{border:1px solid #dfcfba;background:#fff7ec;color:#775a46;border-radius:18px;padding:8px 15px;cursor:pointer}
+.featured-detail-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.featured-detail-tabs .tab{border:1px solid #e1d2bf;background:#fffdf8;color:#735d4b;border-radius:18px;padding:9px 17px;cursor:pointer}
+.featured-detail-tabs .tab.active{background:#a9583e;color:#fff8ed;border-color:#a9583e}
+.featured-detail-content{font-size:15px;line-height:1.95;color:#514338}
+.featured-detail-content .geo-layout{grid-template-columns:minmax(0,1fr) minmax(360px,.95fr);gap:24px}
+.featured-detail-content .geo-map-panel{min-width:0}
+.featured-detail-content .geo-map{min-height:390px}
+.featured-detail-content .geo-copy p{margin:0 0 15px}
+@media(max-width:850px){.featured-detail-wrap{padding:18px}.featured-detail-content .geo-layout{grid-template-columns:1fr}.featured-detail-heading h2{font-size:21px}}
+
+/* Explicit hidden-state handling (author display rules must not override hidden). */
+.detail-card-inline[hidden],.detail-empty[hidden],.featured-detail-wrap[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -166,14 +191,24 @@ button,input{font:inherit}button{cursor:pointer}
 <div class="tiny">点击地图标记或项目名称，在「具体介绍」中查看项目内容与问答。</div>
 </div>
 <div class="side-panel" id="side-detail-panel">
-<div class="detail-inline" id="detail-inline"><div class="detail-card detail-card-inline" hidden><div class="detail-top"><div><h2 id="detail-name"></h2><p id="detail-region"></p></div><button class="close" onclick="closeDetail()">×</button></div><div class="tabs" id="tabs"></div><div class="tab-content" id="tab-content"></div><div class="agent" id="agent" hidden><h3>疑义相析 · 和这道食物聊一聊</h3><p>可以问制作方法、地域成因、历史发展或传统技艺的现代变化。小助手会结合当前项目档案回答，也可以继续追问或比较其他项目。</p><div class="chatlog" id="chatlog">小助手：你好！你可以从“为什么这道食物诞生在这里？”开始提问。</div><div class="chatrow"><input id="question" maxlength="2000" placeholder="输入你想了解的问题…" onkeydown="if(event.key==='Enter')askAgent()"><button id="agent-send" onclick="askAgent()">提问</button></div><div id="agent-status" class="agent-status" aria-live="polite"></div></div></div>
+<div class="detail-inline" id="detail-inline"><div class="detail-card detail-card-inline" hidden>
+<div class="detail-top"><div><h2 id="detail-name"></h2><p id="detail-region"></p></div><button class="close" onclick="closeDetail()">×</button></div>
+<div class="tab-content" id="tab-content"></div>
+<div class="agent" id="agent"><h3>疑义相析 · 和这道食物聊一聊</h3><p>可以问制作方法、地域成因、历史发展或传统技艺的现代变化。小助手会结合当前项目档案回答，也可以继续追问或比较其他项目。</p><div class="chatlog" id="chatlog">小助手：你好！你可以从“为什么这道食物诞生在这里？”开始提问。</div><div class="chatrow"><input id="question" maxlength="2000" placeholder="输入你想了解的问题…" onkeydown="if(event.key==='Enter')askAgent()"><button id="agent-send" onclick="askAgent()">提问</button></div><div id="agent-status" class="agent-status" aria-live="polite"></div></div>
+</div>
 <div class="detail-empty"><span>🍵</span><strong>从地图上选一道非遗美食</strong><p>选择地图标记或左侧清单中的项目，这里将展示项目介绍、专题栏目和 AI 问答。</p></div>
 </div>
 </div>
 </aside>
 </div>
 </section>
-<section id="featured-section"><div class="section-head"><div><h2>六味精选 · 走近一项技艺</h2><p>从灶台边的手艺，到一方水土的滋养，再到时间留下的故事。</p></div></div><div class="feature-grid" id="feature-grid"></div></section>
+<section id="featured-section"><div class="section-head"><div><h2>六味精选 · 走近一项技艺</h2><p>从灶台边的手艺，到一方水土的滋养，再到时间留下的故事。</p></div></div><div class="feature-grid" id="feature-grid"></div>
+<div class="featured-detail-wrap" id="featured-detail-wrap" hidden>
+  <div class="featured-detail-heading"><div><span class="eyebrow">六味精选 · 深度阅读</span><h2 id="featured-detail-name"></h2><p id="featured-detail-region"></p></div><button class="featured-detail-close" onclick="closeFeaturedDetail()">收起 ×</button></div>
+  <div class="tabs featured-detail-tabs" id="featured-detail-tabs"></div>
+  <div class="tab-content featured-detail-content" id="featured-detail-content"></div>
+</div>
+</section>
 
 </main><footer class="footer">中餐非遗地理谱系 · 让每一种味道，都有来处<br>交互地图版本 0.3 ｜ 数据来源：用户提供的项目底表与行政区 GeoJSON</footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -227,40 +262,26 @@ function openItem(d){
   const emptyState=document.querySelector('.detail-empty');
   if(detailCard)detailCard.hidden=false;
   if(emptyState)emptyState.hidden=true;
-
   renderList();
 
-  // Match curated content by exact project name first, then by contained name.
   const c=curated.find(x=>x.name===d.name) ||
           curated.find(x=>d.name.includes(x.name)||x.name.includes(d.name));
-
   const title=document.getElementById('detail-name');
   const region=document.getElementById('detail-region');
-  const tabs=document.getElementById('tabs');
   const content=document.getElementById('tab-content');
-  if(!title||!region||!tabs||!content){
-    console.error('项目详情面板缺少必要元素：detail-name/detail-region/tabs/tab-content');
-    return;
-  }
+  if(!title||!region||!content){console.error('右侧项目介绍容器缺失');return;}
 
   title.textContent=d.name;
   region.textContent=(d.region||'地区待核验')+' · '+d.group+(c?' · 精品项目':'');
+  const intro=(c&&c.intro)||d.intro||'该项目已列入中餐非遗子项清单，相关工艺细节仍需结合官方项目档案进一步核实。';
   content.hidden=false;
-
-  if(c){
-    tabs.innerHTML=Object.keys(c.tabs).map((t,i)=>
-      `<button class="tab ${i===0?'active':''}" onclick="showTab('${t}')">${t}</button>`
-    ).join('')+`<button class="tab" onclick="showAgentTab()">疑义相析</button>`;
-    content.innerHTML=c.tabs['古法本味']||'<p>该精品项目的专题内容正在整理。</p>';
-  }else{
-    tabs.innerHTML=`<button class="tab active" onclick="showBasicTab()">项目介绍</button><button class="tab" onclick="showAgentTab()">疑义相析</button>`;
-    content.innerHTML=`<h3>认识这项地方技艺</h3><p>${d.intro||'该项目已列入中餐非遗子项清单，相关工艺细节仍需结合官方项目档案进一步核实。'}</p><div class="callout">所属类别：${d.group}；地区：${d.region||'底表未提供'}。以上为便于浏览的简要介绍，具体工艺与史实以官方档案及传承人资料为准。</div>`;
-  }
+  content.innerHTML=`<h3>项目简介</h3><p>${intro}</p><div class="callout">所属类别：${d.group}；地区：${d.region||'底表未提供'}。${c?'六项精品的制作、地理与历史专题内容请在下方「六味精选」卡片中打开。':'以上为便于浏览的简要介绍，具体工艺与史实以官方档案及传承人资料为准。'}</div>`;
 
   const agent=document.getElementById('agent');
   const chatlog=document.getElementById('chatlog');
   const status=document.getElementById('agent-status');
-  if(agent)agent.hidden=true;
+  if(agent)agent.hidden=false;
+  agentMessages=[];
   if(chatlog){
     chatlog.innerHTML='';
     appendAgentTurn('assistant','你正在了解「'+d.name+'」。可以问我它的制作、地域或历史问题，也可以继续追问。');
@@ -407,7 +428,41 @@ async function askAgent(){
   }catch(error){appendAgentTurn('assistant','抱歉，这次没有成功连接 AI 服务。'+(error.message?'（'+error.message+'）':'')+' 请稍后重试。');status.textContent='连接失败';}
   finally{agentBusy=false;button.disabled=false;button.textContent='提问';input.focus();}
 }
-function renderFeatured(){document.getElementById('feature-grid').innerHTML=curated.map(c=>`<article class="feature-card" style="background-image:url('${c.image}')" onclick="openFeatured('${c.name}')"><div class="feature-overlay"><span class="feature-kicker">${c.group}</span><div class="feature-title">${c.name}</div><div class="feature-meta">${c.region} · ${c.group}</div><p class="feature-summary">${c.intro}</p><button class="more">点开看看　→</button></div></article>`).join('')}
-function openFeatured(name){const c=curated.find(x=>x.name===name);if(!c)return;const d=DATA.find(x=>x.name===c.name)||DATA.find(x=>x.name.includes(c.name)||c.name.includes(x.name));if(d)openItem(d);else console.error('精品项目未能在项目数据中匹配：',name)}
+function renderFeatured(){
+  document.getElementById('feature-grid').innerHTML=curated.map(c=>`<article class="feature-card" style="background-image:url('${c.image}')" onclick="openFeatured('${c.name}')"><div class="feature-overlay"><span class="feature-kicker">${c.group}</span><div class="feature-title">${c.name}</div><div class="feature-meta">${c.region} · ${c.group}</div><p class="feature-summary">${c.intro}</p><button class="more">点开看看　→</button></div></article>`).join('');
+}
+function openFeatured(name){
+  const c=curated.find(x=>x.name===name);
+  if(!c)return;
+  const d=DATA.find(x=>x.name===c.name)||DATA.find(x=>x.name.includes(c.name)||c.name.includes(x.name));
+  if(d){
+    selected=d;
+    renderList();
+    const title=document.getElementById('featured-detail-name');
+    const region=document.getElementById('featured-detail-region');
+    const tabs=document.getElementById('featured-detail-tabs');
+    const content=document.getElementById('featured-detail-content');
+    title.textContent=c.name;
+    region.textContent=c.region+' · '+c.group;
+    tabs.innerHTML=Object.keys(c.tabs).map((t,i)=>`<button class="tab ${i===0?'active':''}" onclick="showFeaturedTab('${t}')">${t}</button>`).join('');
+    content.innerHTML=c.tabs['古法本味']||'<p>专题内容正在整理。</p>';
+    const wrap=document.getElementById('featured-detail-wrap');
+    wrap.hidden=false;
+    wrap.scrollIntoView({behavior:'smooth',block:'start'});
+    setTimeout(()=>{if(map)map.invalidateSize()},250);
+  }else console.error('精品项目未能在项目数据中匹配：',name);
+}
+function showFeaturedTab(t){
+  const c=curated.find(x=>x.name===document.getElementById('featured-detail-name').textContent);
+  if(!c)return;
+  document.querySelectorAll('#featured-detail-tabs .tab').forEach(b=>b.classList.toggle('active',b.textContent===t));
+  const content=document.getElementById('featured-detail-content');
+  content.innerHTML=c.tabs[t]||'';
+  if(t==='一方水土')setTimeout(()=>initGeoMap(c),120);
+}
+function closeFeaturedDetail(){
+  document.getElementById('featured-detail-wrap').hidden=true;
+}
+
 renderFilters();renderMarkers();renderList();renderFeatured();
 </script></body></html>
