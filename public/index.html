@@ -138,6 +138,13 @@ button,input{font:inherit}button{cursor:pointer}
 .map-food-marker .feature-star{position:absolute;right:-1px;top:-4px;font:11px system-ui;color:#9a5a2c;background:#fff7e8;border:1px solid #d9b06a;border-radius:50%;width:15px;height:15px;text-align:center;line-height:13px}
 .leaflet-container{font-family:"Noto Serif SC","Songti SC",serif}
 @media(max-width:900px){.layout{grid-template-columns:1fr}.heritage-side{max-height:none;min-height:560px}.side-panel{min-height:460px}#map{height:470px}}
+
+/* v3.1 detail panel visibility fix */
+.detail-card-inline[hidden],.detail-empty[hidden]{display:none!important}
+.detail-inline{width:100%;min-width:0}
+.detail-card-inline{display:block;width:100%;min-width:0}
+#side-detail-panel.active{display:flex;flex-direction:column}
+#side-detail-panel .detail-inline{flex:1;min-height:0}
 </style>
 </head>
 <body>
@@ -159,7 +166,7 @@ button,input{font:inherit}button{cursor:pointer}
 <div class="tiny">点击地图标记或项目名称，在「具体介绍」中查看项目内容与问答。</div>
 </div>
 <div class="side-panel" id="side-detail-panel">
-<div class="detail-inline" id="detail-inline"><div class="detail-card detail-card-inline"><div class="detail-top"><div><h2 id="detail-name"></h2><p id="detail-region"></p></div><button class="close" onclick="closeDetail()">×</button></div><div class="tabs" id="tabs"></div><div class="tab-content" id="tab-content"></div><div class="agent" id="agent" hidden><h3>疑义相析 · 和这道食物聊一聊</h3><p>可以问制作方法、地域成因、历史发展或传统技艺的现代变化。小助手会结合当前项目档案回答，也可以继续追问或比较其他项目。</p><div class="chatlog" id="chatlog">小助手：你好！你可以从“为什么这道食物诞生在这里？”开始提问。</div><div class="chatrow"><input id="question" maxlength="2000" placeholder="输入你想了解的问题…" onkeydown="if(event.key==='Enter')askAgent()"><button id="agent-send" onclick="askAgent()">提问</button></div><div id="agent-status" class="agent-status" aria-live="polite"></div></div></div>
+<div class="detail-inline" id="detail-inline"><div class="detail-card detail-card-inline" hidden><div class="detail-top"><div><h2 id="detail-name"></h2><p id="detail-region"></p></div><button class="close" onclick="closeDetail()">×</button></div><div class="tabs" id="tabs"></div><div class="tab-content" id="tab-content"></div><div class="agent" id="agent" hidden><h3>疑义相析 · 和这道食物聊一聊</h3><p>可以问制作方法、地域成因、历史发展或传统技艺的现代变化。小助手会结合当前项目档案回答，也可以继续追问或比较其他项目。</p><div class="chatlog" id="chatlog">小助手：你好！你可以从“为什么这道食物诞生在这里？”开始提问。</div><div class="chatrow"><input id="question" maxlength="2000" placeholder="输入你想了解的问题…" onkeydown="if(event.key==='Enter')askAgent()"><button id="agent-send" onclick="askAgent()">提问</button></div><div id="agent-status" class="agent-status" aria-live="polite"></div></div></div>
 <div class="detail-empty"><span>🍵</span><strong>从地图上选一道非遗美食</strong><p>选择地图标记或左侧清单中的项目，这里将展示项目介绍、专题栏目和 AI 问答。</p></div>
 </div>
 </div>
@@ -214,29 +221,57 @@ function renderList(){
 }
 function openItemById(id){let d=DATA.find(x=>x.id===id);if(d)openItem(d)}
 function openItem(d){
+  if(!d)return;
   selected=d;
+  const detailCard=document.querySelector('.detail-card-inline');
+  const emptyState=document.querySelector('.detail-empty');
+  if(detailCard)detailCard.hidden=false;
+  if(emptyState)emptyState.hidden=true;
+
   renderList();
-  const c=curated.find(x=>d.name.includes(x.name)||x.name.includes(d.name));
-  const detail=document.getElementById('detail-inline');
+
+  // Match curated content by exact project name first, then by contained name.
+  const c=curated.find(x=>x.name===d.name) ||
+          curated.find(x=>d.name.includes(x.name)||x.name.includes(d.name));
+
   const title=document.getElementById('detail-name');
   const region=document.getElementById('detail-region');
+  const tabs=document.getElementById('tabs');
+  const content=document.getElementById('tab-content');
+  if(!title||!region||!tabs||!content){
+    console.error('项目详情面板缺少必要元素：detail-name/detail-region/tabs/tab-content');
+    return;
+  }
+
   title.textContent=d.name;
   region.textContent=(d.region||'地区待核验')+' · '+d.group+(c?' · 精品项目':'');
-  const tabs=document.getElementById('tabs');
+  content.hidden=false;
+
   if(c){
-    tabs.innerHTML=Object.keys(c.tabs).map((t,i)=>`<button class="tab ${i===0?'active':''}" onclick="showTab('${t}')">${t}</button>`).join('')+`<button class="tab" onclick="showAgentTab()">疑义相析</button>`;
-    document.getElementById('tab-content').innerHTML=c.tabs['古法本味'];
+    tabs.innerHTML=Object.keys(c.tabs).map((t,i)=>
+      `<button class="tab ${i===0?'active':''}" onclick="showTab('${t}')">${t}</button>`
+    ).join('')+`<button class="tab" onclick="showAgentTab()">疑义相析</button>`;
+    content.innerHTML=c.tabs['古法本味']||'<p>该精品项目的专题内容正在整理。</p>';
   }else{
     tabs.innerHTML=`<button class="tab active" onclick="showBasicTab()">项目介绍</button><button class="tab" onclick="showAgentTab()">疑义相析</button>`;
-    document.getElementById('tab-content').innerHTML=`<h3>认识这项地方技艺</h3><p>${d.intro||'该项目已列入中餐非遗子项清单，相关工艺细节仍需结合官方项目档案进一步核实。'}</p><div class="callout">所属类别：${d.group}；地区：${d.region||'底表未提供'}。以上为便于浏览的简要介绍，具体工艺与史实以官方档案及传承人资料为准。</div>`;
+    content.innerHTML=`<h3>认识这项地方技艺</h3><p>${d.intro||'该项目已列入中餐非遗子项清单，相关工艺细节仍需结合官方项目档案进一步核实。'}</p><div class="callout">所属类别：${d.group}；地区：${d.region||'底表未提供'}。以上为便于浏览的简要介绍，具体工艺与史实以官方档案及传承人资料为准。</div>`;
   }
-  document.getElementById('agent').hidden=true;
-  agentMessages=[];
-  document.getElementById('chatlog').innerHTML='';
-  appendAgentTurn('assistant','你正在了解「'+d.name+'」。可以问我它的制作、地域或历史问题，也可以继续追问。');
-  document.getElementById('agent-status').textContent='DeepSeek 已接入 · 回答结合当前项目及已整理资料';
+
+  const agent=document.getElementById('agent');
+  const chatlog=document.getElementById('chatlog');
+  const status=document.getElementById('agent-status');
+  if(agent)agent.hidden=true;
+  if(chatlog){
+    chatlog.innerHTML='';
+    appendAgentTurn('assistant','你正在了解「'+d.name+'」。可以问我它的制作、地域或历史问题，也可以继续追问。');
+  }
+  if(status)status.textContent='DeepSeek 已接入 · 回答结合当前项目及已整理资料';
+
   switchSideTab('detail');
-  if(d.lat&&d.lon) map.setView([d.lat,d.lon],Math.max(map.getZoom(),6));
+  if(d.lat&&d.lon&&typeof map!=='undefined'){
+    map.setView([d.lat,d.lon],Math.max(map.getZoom(),6));
+    setTimeout(()=>map.invalidateSize(),100);
+  }
 }
 function showBasicTab(){
   document.querySelectorAll('#tabs .tab').forEach(b=>b.classList.toggle('active',b.textContent==='项目介绍'));
@@ -373,6 +408,6 @@ async function askAgent(){
   finally{agentBusy=false;button.disabled=false;button.textContent='提问';input.focus();}
 }
 function renderFeatured(){document.getElementById('feature-grid').innerHTML=curated.map(c=>`<article class="feature-card" style="background-image:url('${c.image}')" onclick="openFeatured('${c.name}')"><div class="feature-overlay"><span class="feature-kicker">${c.group}</span><div class="feature-title">${c.name}</div><div class="feature-meta">${c.region} · ${c.group}</div><p class="feature-summary">${c.intro}</p><button class="more">点开看看　→</button></div></article>`).join('')}
-function openFeatured(name){let c=curated.find(x=>x.name===name);let d=DATA.find(x=>x.name.includes(name)||name.includes(x.name));if(d)openItem(d)}
+function openFeatured(name){const c=curated.find(x=>x.name===name);if(!c)return;const d=DATA.find(x=>x.name===c.name)||DATA.find(x=>x.name.includes(c.name)||c.name.includes(x.name));if(d)openItem(d);else console.error('精品项目未能在项目数据中匹配：',name)}
 renderFilters();renderMarkers();renderList();renderFeatured();
 </script></body></html>
