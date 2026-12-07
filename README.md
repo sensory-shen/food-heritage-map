@@ -43,3 +43,36 @@ npm start
 ## 模型配置
 
 默认模型 `deepseek-flash`，API 地址 `https://api.deepseek.com`。可通过 Render 环境变量 `DEEPSEEK_MODEL` 更换模型，无需修改前端。
+
+## v4.6 图片与地图更新
+
+- 六项精品及首页首图使用 Wikimedia Commons 对应食物照片；请保留页面底部的来源说明。
+- 主地图新增 Esri World Topographic Map 地形底图，并叠加透明 World Hillshade 地形阴影。
+- 地图中的六项精品点位使用对应食物照片标记；其他项目仍使用类别图标。
+- 图片依赖 Wikimedia Commons 在线访问；地图底图依赖 Esri 在线瓦片服务。
+
+## v4.6 图片与地图更新
+
+- 六项精品及首页首图使用 Wikimedia Commons 对应食物照片；请保留页面底部的来源说明。
+- 主地图新增 Esri World Topographic Map 地形底图，并叠加透明 World Hillshade 地形阴影。
+- 地图中的六项精品点位使用对应食物照片标记；其他项目仍使用类别图标。
+- 图片依赖 Wikimedia Commons 在线访问；地图底图依赖 Esri 在线瓦片服务。
+
+## v4.6 图片与地图更新
+
+- 六项精品及首页首图使用 Wikimedia Commons 对应食物照片；请保留页面底部的来源说明。
+- 主地图新增 Esri World Topographic Map 地形底图，并叠加透明 World Hillshade 地形阴影。
+- 地图中的六项精品点位使用对应食物照片标记；其他项目仍使用类别图标。
+- 图片依赖 Wikimedia Commons 在线访问；地图底图依赖 Esri 在线瓦片服务。
+
+## v4.6 图片与地图更新
+
+- 六项精品及首页首图使用 Wikimedia Commons 对应食物照片；请保留页面底部的来源说明。
+- 主地图新增 Esri World Topographic Map 地形底图，并叠加透明 World Hillshade 地形阴影。
+- 地图中的六项精品点位使用对应食物照片标记；其他项目仍使用类别图标。
+- 图片依赖 Wikimedia Commons 在线访问；地图底图依赖 Esri 在线瓦片服务。
+
+
+## v5.1 整合备份说明（2026-12-07）
+
+本目录为可部署的完整仓库备份，根目录包含 `server.js`、`package.json`、`render.yaml`、`data/knowledge.json` 和 `public/` 静态站点资源。前端已更新为栏目顺序与视觉统一版。部署前请在 Render 环境变量中保留/设置 `DEEPSEEK_API_KEY`，不要将真实 API Key 上传至 GitHub。该包整合了本地最近可用的完整项目版本与后续前端、图片资源更新，未与 GitHub 在线仓库做逐文件同步校验。
